@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Examination System</title>
+<style>
+body{
+  font-family: Arial, sans-serif;
+  background: #f5f5f5;
+}
+.container{
+  width: 400px;
+  margin: 50px auto;
+  background: #fff;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0px 0px 10px #aaa;
+}
+input, button{
+  width: 100%;
+  padding: 10px;
+  margin: 5px 0;
+}
+button{
+  background: #007BFF;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+button:hover{
+  background: #0056b3;
+}
+#timer{
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+#examForm div{
+  margin-bottom: 15px;
+}
+.hidden{
+  display: none;
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- LOGIN SECTION -->
+  <div id="loginSection">
+    <h2>Login</h2>
+    <form id="loginForm">
+      <input type="text" id="username" placeholder="Username" required><br>
+      <input type="password" id="password" placeholder="Password" required><br>
+      <button type="submit">Login</button>
+    </form>
+  </div>
+
+  <!-- DASHBOARD SECTION -->
+  <div id="dashboardSection" class="hidden">
+    <h2>Welcome, <span id="userName"></span></h2>
+    <button onclick="showExam()">Start Exam</button>
+    <button onclick="showProfile()">Update Profile</button>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <!-- PROFILE SECTION -->
+  <div id="profileSection" class="hidden">
+    <h2>Update Profile</h2>
+    <form id="profileForm">
+      <input type="text" id="newUsername" placeholder="New Username"><br>
+      <input type="password" id="oldPassword" placeholder="Old Password"><br>
+      <input type="password" id="newPassword" placeholder="New Password"><br>
+      <button type="submit">Update</button>
+    </form>
+    <button onclick="showDashboard()">Back to Dashboard</button>
+  </div>
+
+  <!-- EXAM SECTION -->
+  <div id="examSection" class="hidden">
+    <h2>Online Exam</h2>
+    <div id="timer">Time Remaining: 10:00</div>
+    <form id="examForm"></form>
+    <button onclick="submitExam()">Submit Exam</button>
+  </div>
+
+</div>
+
+<script>
+// QUESTIONS DATA
+const questions = [
+  {
+    question: "What is the capital of France?",
+    options: ["Berlin", "Madrid", "Paris", "London"],
+    answer: "Paris"
+  },
+  {
+    question: "Which language runs in a web browser?",
+    options: ["Java", "C", "Python", "JavaScript"],
+    answer: "JavaScript"
+  },
+  {
+    question: "HTML stands for?",
+    options: ["Hyper Trainer Marking Language", "Hyper Text Markup Language", "High Text Machine Language", "None of these"],
+    answer: "Hyper Text Markup Language"
+  }
+];
+
+// UTILITY FUNCTIONS
+function showSection(id){
+  document.getElementById('loginSection').classList.add('hidden');
+  document.getElementById('dashboardSection').classList.add('hidden');
+  document.getElementById('profileSection').classList.add('hidden');
+  document.getElementById('examSection').classList.add('hidden');
+  document.getElementById(id).classList.remove('hidden');
+}
+
+// LOGIN FUNCTIONALITY
+document.getElementById('loginForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const username = document.getElementById('username').value;
+  const password = document.getElementById('password').value;
+
+  localStorage.setItem('username', username);
+  localStorage.setItem('password', password);
+
+  document.getElementById('userName').innerText = username;
+  showSection('dashboardSection');
+});
+
+// SHOW DASHBOARD
+function showDashboard(){
+  document.getElementById('userName').innerText = localStorage.getItem('username');
+  showSection('dashboardSection');
+}
+
+// LOGOUT
+function logout(){
+  localStorage.clear();
+  showSection('loginSection');
+}
+
+// PROFILE UPDATE
+function showProfile(){
+  showSection('profileSection');
+}
+
+document.getElementById('profileForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const newUsername = document.getElementById('newUsername').value;
+  const oldPassword = document.getElementById('oldPassword').value;
+  const newPassword = document.getElementById('newPassword').value;
+
+  if(oldPassword === localStorage.getItem('password')){
+    if(newUsername) localStorage.setItem('username', newUsername);
+    if(newPassword) localStorage.setItem('password', newPassword);
+    alert('Profile updated!');
+    showDashboard();
+  } else {
+    alert('Old password is incorrect!');
+  }
+});
+
+// EXAM FUNCTIONALITY
+let time = 10*60; // 10 minutes
+let countdown;
+
+function showExam(){
+  showSection('examSection');
+  const examForm = document.getElementById('examForm');
+  examForm.innerHTML = '';
+  questions.forEach((q, index)=>{
+    const div = document.createElement('div');
+    div.innerHTML = `<p>${index+1}. ${q.question}</p>` +
+      q.options.map(opt=>`<input type="radio" name="q${index}" value="${opt}"> ${opt}<br>`).join('');
+    examForm.appendChild(div);
+  });
+
+  time = 10*60;
+  clearInterval(countdown);
+  countdown = setInterval(()=>{
+    const minutes = Math.floor(time/60);
+    const seconds = time%60;
+    document.getElementById('timer').innerText = `Time Remaining: ${minutes}:${seconds<10?'0'+seconds:seconds}`;
+    time--;
+    if(time<0){
+      clearInterval(countdown);
+      submitExam();
+    }
+  }, 1000);
+}
+
+function submitExam(){
+  clearInterval(countdown);
+  const formData = new FormData(document.getElementById('examForm'));
+  let score = 0;
+  questions.forEach((q,index)=>{
+    if(formData.get(`q${index}`) === q.answer) score++;
+  });
+  alert(`Exam Submitted! Your Score: ${score}/${questions.length}`);
+  showDashboard();
+}
+
+// AUTO LOGIN IF ALREADY LOGGED IN
+if(localStorage.getItem('username')){
+  showDashboard();
+}
+</script>
+</body>
+</html>
